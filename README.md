@@ -4,21 +4,37 @@ This repository contains a collection of plugins for the **dm3270** mainframe te
 
 ## Project Structure
 
-Each plugin resides in its own directory. The currently available plugins are:
+Each plugin resides in its own directory, and each is a Maven module listed in the root
+`pom.xml`. There are **six**:
 
-* **FanLogon**: Automates the logon process to a TSO/ISPF session (specifically configured for "FanDeZhi" environments).
-* **FanLogoff**: Automates the logoff process.
-* **ShowDataset**: An example plugin to capture and display mainframe dataset information.
-* **ShowFields**: A utility plugin to show and debug screen fields (includes debugging stages and tables).
+| Plugin | What it does | Tests |
+|---|---|---:|
+| **DownloadDataset** | Reads an ISPF EDIT session page by page and reassembles the dataset locally | 4 |
+| **UploadDataset** | Sends a local file back into an ISPF EDIT session, block by block | 3 |
+| **ShowDataset** | Captures and displays mainframe dataset information | 3 |
+| **ShowFields** | Shows and debugs screen fields (includes debugging stages and tables) | 0 |
+| **FanLogon** | Automates the logon process to a TSO/ISPF session (configured for "FanDeZhi" environments) | 2 |
+| **FanLogoff** | Automates the logoff process | 2 |
 
-Each directory contains a `src` folder with the Java source code for the plugin, following the `com.bytezone.plugins` package structure.
+Each directory contains a `src` folder with the Java source code for the plugin, following the
+`com.bytezone.plugins` package structure, and a `test` folder where there are tests.
+
+**`Document.java`, `DocumentPage.java` and `ScreenBuilder.java` are duplicated across modules
+on purpose.** Each plugin is independent and implements the same idea in a different way. Do
+not extract a shared module — see the notes at the end of this file.
 
 ## Dependencies
 
-The plugins depend on the core `dm3270` emulator classes. A pre-compiled "fat JAR" containing these dependencies is provided in the root directory:
-* `dm3270-1.0.0-SNAPSHOT-all.jar`
+The plugins depend on the core `dm3270` emulator classes, and on JavaFX for alerts and stages.
 
-Since the plugins also use JavaFX (e.g., for alerts and stages), you need to make sure you are compiling with a JDK that includes JavaFX (like JDK 8) or you have the JavaFX modules available in your environment if you are using newer Java versions (Java 11+).
+`maven.compiler.release` is **21**, so build with JDK 21 or newer. JavaFX arrives as a
+transitive Maven dependency of `dm3270` — you do **not** need a JDK that bundles it, and the
+older advice in this file about using JDK 8 no longer applies.
+
+The recommended way to get the `dm3270` classes is to build them from the sibling checkout, as
+described below. The fat JAR that older versions of this file pointed at,
+`dm3270-1.0.0-SNAPSHOT-all.jar`, is **not committed** — `*.jar` is in `.gitignore`. Download it
+from the dm3270 releases page if you want the manual route.
 
 ## Build with Maven (recommended)
 
@@ -81,3 +97,24 @@ This will create `ShowFields.jar` in the current directory.
 ### 3. Install the Plugin
 
 To use the plugin, place the generated `.jar` file (e.g., `ShowFields.jar`) into the appropriate `plugins` directory of your `dm3270` emulator installation, or load it according to the emulator's instructions.
+
+## Notes for anyone changing these plugins
+
+* **The duplication between modules is intentional.** `Document.java`, `DocumentPage.java` and
+  `ScreenBuilder.java` exist in more than one module and diverge on purpose: each plugin is
+  independent and already implements the same idea differently. Do not extract a common module.
+* **The plugin API must stay backwards compatible.** Third-party JARs already compiled against
+  `Plugin` have to keep loading. Plugins may import only `application.Parameters`,
+  `commands.AIDCommand`, `plugins.*` and `utilities.WindowSaver` from `dm3270` — never
+  `display` or `screen`.
+* **CI builds `dm3270` from source**, using the same branch name when it exists there and
+  falling back to `main` when it does not. An API change in `dm3270` therefore breaks this
+  build immediately, which is the point.
+* **`UploadDataset` is not published by `release.yml`.** The release job loops over five
+  plugins and omits it, even though it is the module with the best test coverage here. This is
+  a known, deliberately unfixed defect — item 8 of `BACKLOG-DEFEITOS.md` in the `dm3270`
+  repository.
+* The `dm3270` repository is being refactored on the `refactor/solid-architecture` branch, and
+  this repository tracks a branch of the same name. The full context lives in `CLAUDE.md` and
+  `RELATORIO-REFATORACAO.md` over there; both are deliberately **not versioned**, so ask for
+  them rather than looking for them in a checkout.
