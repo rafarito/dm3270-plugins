@@ -400,7 +400,7 @@ public class UploadDataset extends DefaultPlugin
       // Recuperar os campos usando as linhas salvas, pois o prefixo '''''' sumiu.
       List<PluginField> blockFields = new ArrayList<> ();
       List<PluginField> allContentFields = new ArrayList<> ();
-      for (PluginField field : getModifiableFields (data))
+      for (PluginField field : data.getModifiableFields ())
       {
         if (field.location.column > 6 && field.location.column < 15)
           allContentFields.add (field);
@@ -789,7 +789,7 @@ public class UploadDataset extends DefaultPlugin
     Map<Integer, String> prefixes = new HashMap<> ();
     List<PluginField> contentFields = new ArrayList<> ();
 
-    for (PluginField field : getModifiableFields (data))
+    for (PluginField field : data.getModifiableFields ())
     {
       if (field.location.row < FIRST_DATA_ROW)
         continue;

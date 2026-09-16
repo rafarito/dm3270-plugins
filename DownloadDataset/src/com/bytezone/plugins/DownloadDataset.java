@@ -101,7 +101,7 @@ public class DownloadDataset extends DefaultPlugin
     detectedLrecl = -1;
     scanningDown = true;
 
-    DocumentPage page = DocumentPage.createPage (data, getModifiableFields (data));
+    DocumentPage page = DocumentPage.createPage (data, data.getModifiableFields ());
     if (page == null)
     {
       abort ("A tela atual não parece conter um documento ou dataset suportado.");
@@ -139,7 +139,7 @@ public class DownloadDataset extends DefaultPlugin
   @Override
   public void processAuto (PluginData data)
   {
-    DocumentPage page = DocumentPage.createPage (data, getModifiableFields (data));
+    DocumentPage page = DocumentPage.createPage (data, data.getModifiableFields ());
     if (page == null)
     {
       abort ("A tela mudou inesperadamente e não é mais reconhecida como um documento.");

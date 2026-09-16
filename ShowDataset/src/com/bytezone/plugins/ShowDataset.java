@@ -66,7 +66,7 @@ public class ShowDataset extends DefaultPlugin
     loopCount = 0;
     pendingBottomRight = false;
 
-    DocumentPage page = DocumentPage.createPage (data, getModifiableFields (data));
+    DocumentPage page = DocumentPage.createPage (data, data.getModifiableFields ());
     if (page == null)
     {
       logger.warn ("Not a document page");
@@ -119,7 +119,7 @@ public class ShowDataset extends DefaultPlugin
       return;
     }
 
-    DocumentPage page = DocumentPage.createPage (data, getModifiableFields (data));
+    DocumentPage page = DocumentPage.createPage (data, data.getModifiableFields ());
     if (page == null)
     {
       logger.warn ("Not a document page");
