@@ -6,7 +6,7 @@ import java.util.function.BiConsumer;
 import com.bytezone.dm3270.application.Parameters;
 import com.bytezone.dm3270.application.Parameters.SiteParameters;
 import com.bytezone.dm3270.commands.AIDCommand;
-import com.bytezone.dm3270.plugins.DefaultPlugin;
+import com.bytezone.dm3270.plugins.Plugin;
 import com.bytezone.dm3270.plugins.PluginData;
 import com.bytezone.dm3270.plugins.PluginField;
 
@@ -17,7 +17,7 @@ import javafx.scene.control.ButtonType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class FanLogon extends DefaultPlugin
+public class FanLogon implements Plugin
 {
   private static final Logger logger = LoggerFactory.getLogger (FanLogon.class);
 

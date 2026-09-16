@@ -12,7 +12,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
 
 import com.bytezone.dm3270.commands.AIDCommand;
-import com.bytezone.dm3270.plugins.DefaultPlugin;
+import com.bytezone.dm3270.plugins.Plugin;
 import com.bytezone.dm3270.plugins.PluginData;
 import com.bytezone.dm3270.plugins.PluginField;
 
@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
 import javafx.application.Platform;
 import javafx.stage.FileChooser;
 
-public class DownloadDataset extends DefaultPlugin
+public class DownloadDataset implements Plugin
 {
   private static final Logger logger = LoggerFactory.getLogger (DownloadDataset.class);
 

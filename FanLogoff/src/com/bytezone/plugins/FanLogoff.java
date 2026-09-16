@@ -1,12 +1,12 @@
 package com.bytezone.plugins;
 
 import com.bytezone.dm3270.commands.AIDCommand;
-import com.bytezone.dm3270.plugins.DefaultPlugin;
+import com.bytezone.dm3270.plugins.Plugin;
 import com.bytezone.dm3270.plugins.PluginData;
 import com.bytezone.dm3270.plugins.PluginField;
 import com.bytezone.dm3270.plugins.ScreenLocation;
 
-public class FanLogoff extends DefaultPlugin
+public class FanLogoff implements Plugin
 {
   private boolean doesAuto = false;
   private boolean doesRequest = true;
