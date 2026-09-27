@@ -21,13 +21,6 @@ public class UploadDataset implements Plugin
   private static final Logger logger =
       LoggerFactory.getLogger (UploadDataset.class);
 
-  /**
-   * Quantas telas seguidas podem chegar sem que uma unica linha avance antes de
-   * desistirmos. O ciclo normal gasta ate tres (POSITIONING, INSERTING_CMD e o
-   * proprio SAVING), entao seis da margem sem deixar o plugin girar em falso.
-   */
-  private static final int MAX_STALLED_TICKS = 6;
-
   private boolean doesAuto;
   private boolean doesRequest;
 
@@ -36,8 +29,7 @@ public class UploadDataset implements Plugin
   private UploadDialog uploadDialog;
   private Supplier<UploadDialog> dialogFactory = UploadStage::new;
 
-  private int stalledTicks;
-  private int lastLinesSent;
+  private final ProgressGuard progress = new ProgressGuard ();
 
   private List<String> currentBlock;
   private List<Integer> currentBlockRows;
@@ -80,7 +72,7 @@ public class UploadDataset implements Plugin
     currentBlock = null;
     currentBlockRows = null;
     currentColOffset = 0;
-    resetProgress ();
+    progress.reset ();
   }
 
   // ---------------------------------------------------------------------------------//
@@ -162,7 +154,7 @@ public class UploadDataset implements Plugin
       return;
     }
 
-    resetProgress ();
+    progress.reset ();
     currentBlock = null;
     currentBlockRows = null;
     currentColOffset = 0;
@@ -494,7 +486,7 @@ public class UploadDataset implements Plugin
     currentBlock = null;
     currentBlockRows = null;
     currentColOffset = 0;
-    resetProgress ();
+    progress.reset ();
 
     showAlert (AlertLevel.INFORMATION, String.format (
         "Upload concluído: %d linhas enviadas.%s", sent,
@@ -556,7 +548,7 @@ public class UploadDataset implements Plugin
         currentColOffset += fieldLength;
         data.setKey (AIDCommand.AID_ENTER);
         state = UploadState.SCROLLING_RIGHT;
-        stalledTicks = 0; // Evitar abortar por stall durante a rolagem
+        progress.forgiveStall (); // Evitar abortar por stall durante a rolagem
       }
       else
       {
@@ -574,7 +566,7 @@ public class UploadDataset implements Plugin
           write (commandField, "LEFT MAX", data);
           data.setKey (AIDCommand.AID_ENTER);
           state = UploadState.SCROLLING_LEFT;
-          stalledTicks = 0; // Evitar abortar por stall durante a rolagem
+          progress.forgiveStall (); // Evitar abortar por stall durante a rolagem
         }
         else
         {
@@ -667,43 +659,18 @@ public class UploadDataset implements Plugin
   // Utilitarios
   // ---------------------------------------------------------------
 
-  /**
-   * Conta as telas que chegaram sem que nenhuma linha avancasse. Sem isso, um
-   * INSERT que nao produz linhas em branco faz o plugin alternar entre estados
-   * batendo ENTER indefinidamente.
-   *
-   * @return false quando o upload foi abortado por falta de progresso
-   */
+  /** @return false quando o upload foi abortado por falta de progresso */
   // ---------------------------------------------------------------------------------//
   private boolean checkProgress ()
   // ---------------------------------------------------------------------------------//
   {
-    int sent = context.getLinesSent ();
-
-    if (sent > lastLinesSent)
-    {
-      lastLinesSent = sent;
-      stalledTicks = 0;
+    if (progress.tick (context.getLinesSent ()))
       return true;
-    }
 
-    if (++stalledTicks >= MAX_STALLED_TICKS)
-    {
-      abort (String.format (
-          "O upload parou de progredir (%d telas sem avançar).",
-          MAX_STALLED_TICKS));
-      return false;
-    }
-
-    return true;
-  }
-
-  // ---------------------------------------------------------------------------------//
-  private void resetProgress ()
-  // ---------------------------------------------------------------------------------//
-  {
-    stalledTicks = 0;
-    lastLinesSent = 0;
+    abort (String.format (
+        "O upload parou de progredir (%d telas sem avançar).",
+        ProgressGuard.MAX_STALLED_TICKS));
+    return false;
   }
 
   // ---------------------------------------------------------------------------------//
@@ -730,7 +697,7 @@ public class UploadDataset implements Plugin
     currentBlock = null;
     currentBlockRows = null;
     currentColOffset = 0;
-    resetProgress ();
+    progress.reset ();
 
     showAlert (AlertLevel.ERROR, message.toString ());
   }
@@ -761,7 +728,7 @@ public class UploadDataset implements Plugin
   // ---------------------------------------------------------------------------------//
   {
     this.context = context;
-    resetProgress ();
+    progress.reset ();
   }
 
   // ---------------------------------------------------------------------------------//
