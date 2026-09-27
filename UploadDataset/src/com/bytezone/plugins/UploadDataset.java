@@ -1,6 +1,5 @@
 package com.bytezone.plugins;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -31,9 +30,7 @@ public class UploadDataset implements Plugin
 
   private final ProgressGuard progress = new ProgressGuard ();
 
-  private List<String> currentBlock;
-  private List<Integer> currentBlockRows;
-  private int currentColOffset;
+  private final BlockCursor block = new BlockCursor ();
 
   // ---------------------------------------------------------------------------------//
   enum UploadState
@@ -69,9 +66,7 @@ public class UploadDataset implements Plugin
     doesRequest = false;
     state = UploadState.IDLE;
     context = null;
-    currentBlock = null;
-    currentBlockRows = null;
-    currentColOffset = 0;
+    block.clear ();
     progress.reset ();
   }
 
@@ -155,9 +150,7 @@ public class UploadDataset implements Plugin
     }
 
     progress.reset ();
-    currentBlock = null;
-    currentBlockRows = null;
-    currentColOffset = 0;
+    block.clear ();
 
     if (context.getMode () == UploadContext.UploadMode.REPLACE)
     {
@@ -359,37 +352,17 @@ public class UploadDataset implements Plugin
   private void handleFillingLines (PluginData data)
   // ---------------------------------------------------------------------------------//
   {
-    if (context.isFinished () && currentBlock == null)
+    if (context.isFinished () && !block.isActive ())
     {
       // Upload concluido — salvar
       issueSaveCommand (data);
       return;
     }
 
-    if (currentBlock != null)
+    if (block.isActive ())
     {
       // Estamos no meio de um bloco rolando a tela horizontalmente.
-      // Recuperar os campos usando as linhas salvas, pois o prefixo '''''' sumiu.
-      List<PluginField> blockFields = new ArrayList<> ();
-      List<PluginField> allContentFields = new ArrayList<> ();
-      for (PluginField field : data.getModifiableFields ())
-      {
-        if (IspfEditScreen.isContentField (field))
-          allContentFields.add (field);
-      }
-      for (Integer row : currentBlockRows)
-      {
-        for (PluginField field : allContentFields)
-        {
-          if (field.location.row == row)
-          {
-            blockFields.add (field);
-            break;
-          }
-        }
-      }
-
-      fillEmptyLines (data, blockFields);
+      fillEmptyLines (data, block.recoverFields (data));
       return;
     }
 
@@ -452,9 +425,7 @@ public class UploadDataset implements Plugin
     }
 
     // O bloco terminou de ser escrito. Limpa o bloco e segue adiante
-    currentBlock = null;
-    currentBlockRows = null;
-    currentColOffset = 0;
+    block.clear ();
 
     if (context.isFinished ())
     {
@@ -483,9 +454,7 @@ public class UploadDataset implements Plugin
     doesAuto = false;
     state = UploadState.DONE;
     context = null;
-    currentBlock = null;
-    currentBlockRows = null;
-    currentColOffset = 0;
+    block.clear ();
     progress.reset ();
 
     showAlert (AlertLevel.INFORMATION, String.format (
@@ -501,51 +470,15 @@ public class UploadDataset implements Plugin
   private void fillEmptyLines (PluginData data, List<PluginField> emptyFields)
   // ---------------------------------------------------------------------------------//
   {
-    if (currentBlock == null)
-    {
-      currentBlock = context.getNextBlock (emptyFields.size ());
-      currentColOffset = 0;
-      currentBlockRows = new ArrayList<> ();
-      for (int i = 0; i < currentBlock.size () && i < emptyFields.size (); i++)
-      {
-        currentBlockRows.add (emptyFields.get (i).location.row);
-      }
-    }
+    BlockCursor.Step step = block.fill (context, emptyFields, data);
 
-    int fieldLength = emptyFields.isEmpty () ? 72 : emptyFields.get (0).getLength ();
-    boolean needsScroll = false;
-
-    // Calcular a coluna inicial real da tela do ISPF. O ISPF nao rola alem do LRECL.
-    int lrecl = context.getLrecl ();
-    int maxScrollOffset = Math.max (0, lrecl - fieldLength);
-    int actualOffset = Math.min (currentColOffset, maxScrollOffset);
-
-    for (int i = 0; i < currentBlock.size () && i < emptyFields.size (); i++)
-    {
-      String line = currentBlock.get (i);
-      String chunk = "";
-
-      if (line.length () > currentColOffset)
-      {
-        int end = Math.min (line.length (), actualOffset + fieldLength);
-        chunk = line.substring (actualOffset, end);
-
-        if (line.length () > currentColOffset + fieldLength)
-          needsScroll = true;
-      }
-
-      // Sem padding: estas linhas foram recem inseridas pelo ISPF e estao
-      // comprovadamente vazias, entao nao ha residuo para cobrir.
-      emptyFields.get (i).change (chunk, data);
-    }
-
-    if (needsScroll)
+    if (step == BlockCursor.Step.SCROLL_RIGHT)
     {
       PluginField commandField = findCommandField (data);
       if (commandField != null)
       {
-        write (commandField, "RIGHT " + fieldLength, data);
-        currentColOffset += fieldLength;
+        write (commandField, "RIGHT " + block.fieldLength (), data);
+        block.advance ();
         data.setKey (AIDCommand.AID_ENTER);
         state = UploadState.SCROLLING_RIGHT;
         progress.forgiveStall (); // Evitar abortar por stall durante a rolagem
@@ -555,36 +488,33 @@ public class UploadDataset implements Plugin
         abort ("Campo de comando não encontrado para rolar a tela (RIGHT).");
       }
     }
-    else
+    else if (step == BlockCursor.Step.SCROLL_LEFT)
     {
-      // Fim do bloco atual
-      if (currentColOffset > 0)
+      // Fim do bloco atual, com a tela rolada
+      PluginField commandField = findCommandField (data);
+      if (commandField != null)
       {
-        PluginField commandField = findCommandField (data);
-        if (commandField != null)
-        {
-          write (commandField, "LEFT MAX", data);
-          data.setKey (AIDCommand.AID_ENTER);
-          state = UploadState.SCROLLING_LEFT;
-          progress.forgiveStall (); // Evitar abortar por stall durante a rolagem
-        }
-        else
-        {
-          abort ("Campo de comando não encontrado para rolar a tela (LEFT).");
-        }
+        write (commandField, "LEFT MAX", data);
+        data.setKey (AIDCommand.AID_ENTER);
+        state = UploadState.SCROLLING_LEFT;
+        progress.forgiveStall (); // Evitar abortar por stall durante a rolagem
       }
       else
       {
-        currentBlock = null;
-        currentBlockRows = null;
-        currentColOffset = 0;
-        data.setKey (AIDCommand.AID_ENTER);
-        state = UploadState.FILLING_LINES;
+        abort ("Campo de comando não encontrado para rolar a tela (LEFT).");
       }
     }
+    else
+    {
+      block.clear ();
+      data.setKey (AIDCommand.AID_ENTER);
+      state = UploadState.FILLING_LINES;
+    }
 
+    // Le o contexto mesmo depois de um abort (), que o zerou: e o item 25 do
+    // BACKLOG-DEFEITOS.md do dm3270, preservado e congelado pelo ScrollAbortTest.
     logger.debug ("Preenchidas {} linhas (offset {}, total enviado: {}/{})",
-        currentBlock == null ? 0 : currentBlock.size (), currentColOffset,
+        block.size (), block.columnOffset (),
         context.getLinesSent (), context.getTotalLines ());
   }
 
@@ -694,9 +624,7 @@ public class UploadDataset implements Plugin
     doesAuto = false;
     state = UploadState.IDLE;
     context = null;
-    currentBlock = null;
-    currentBlockRows = null;
-    currentColOffset = 0;
+    block.clear ();
     progress.reset ();
 
     showAlert (AlertLevel.ERROR, message.toString ());
