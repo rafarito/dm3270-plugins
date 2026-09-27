@@ -13,10 +13,6 @@ import com.bytezone.dm3270.plugins.Plugin;
 import com.bytezone.dm3270.plugins.PluginData;
 import com.bytezone.dm3270.plugins.PluginField;
 
-import javafx.application.Platform;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Alert.AlertType;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -127,7 +123,7 @@ public class UploadDataset implements Plugin
     // Verificar se estamos numa tela de EDIT do ISPF
     if (!isEditScreen (data))
     {
-      showAlert (AlertType.WARNING,
+      showAlert (AlertLevel.WARNING,
           "Esta tela não parece ser o ISPF EDIT.\n"
           + "Navegue até o dataset no EDIT e tente novamente.");
       return;
@@ -155,7 +151,7 @@ public class UploadDataset implements Plugin
       List<String> errors = context.prepare ();
       if (!errors.isEmpty ())
       {
-        showAlert (AlertType.ERROR,
+        showAlert (AlertLevel.ERROR,
             "Erros de validação:\n" + String.join ("\n", errors));
         context = null;
         return;
@@ -163,7 +159,7 @@ public class UploadDataset implements Plugin
     }
     catch (Exception e)
     {
-      showAlert (AlertType.ERROR,
+      showAlert (AlertLevel.ERROR,
           "Erro ao ler arquivo: " + e.getMessage ());
       logger.error ("Erro ao ler arquivo para upload", e);
       context = null;
@@ -177,7 +173,7 @@ public class UploadDataset implements Plugin
     PluginField commandField = findCommandField (data);
     if (commandField == null)
     {
-      showAlert (AlertType.ERROR, "Campo de comando não encontrado na tela.");
+      showAlert (AlertLevel.ERROR, "Campo de comando não encontrado na tela.");
       context = null;
       return;
     }
@@ -516,7 +512,7 @@ public class UploadDataset implements Plugin
     currentColOffset = 0;
     resetProgress ();
 
-    showAlert (AlertType.INFORMATION, String.format (
+    showAlert (AlertLevel.INFORMATION, String.format (
         "Upload concluído: %d linhas enviadas.%s", sent,
         message.isEmpty () ? "" : String.format ("%n%nISPF: %s", message)));
   }
@@ -918,7 +914,7 @@ public class UploadDataset implements Plugin
     currentColOffset = 0;
     resetProgress ();
 
-    showAlert (AlertType.ERROR, message.toString ());
+    showAlert (AlertLevel.ERROR, message.toString ());
   }
 
   // ---------------------------------------------------------------------------------//
@@ -957,23 +953,17 @@ public class UploadDataset implements Plugin
     this.doesAuto = value;
   }
 
-  private BiConsumer<AlertType, String> alertHandler = (type, msg) ->
-      Platform.runLater (() ->
-      {
-        Alert alert = new Alert (type, msg);
-        alert.getDialogPane ().setHeaderText (null);
-        alert.showAndWait ();
-      });
+  private BiConsumer<AlertLevel, String> alertHandler = FxAlerts::show;
 
   // ---------------------------------------------------------------------------------//
-  void setAlertHandler (BiConsumer<AlertType, String> handler)
+  void setAlertHandler (BiConsumer<AlertLevel, String> handler)
   // ---------------------------------------------------------------------------------//
   {
     this.alertHandler = handler;
   }
 
   // ---------------------------------------------------------------------------------//
-  private void showAlert (AlertType type, String message)
+  private void showAlert (AlertLevel type, String message)
   // ---------------------------------------------------------------------------------//
   {
     alertHandler.accept (type, message);
