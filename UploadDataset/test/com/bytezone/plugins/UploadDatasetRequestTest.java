@@ -168,6 +168,57 @@ class UploadDatasetRequestTest
   }
 
   // ---------------------------------------------------------------------------------//
+  @Nested class DuringAnUpload
+  // ---------------------------------------------------------------------------------//
+  {
+    private UploadContext running;
+
+    @BeforeEach void anUploadIsRunning () throws IOException
+    {
+      running = context (80, true, UploadContext.UploadMode.REPLACE, "A", "B", "C");
+      running.prepare ();
+      plugin.setContext (running);
+      plugin.setState (UploadDataset.UploadState.FILLING_LINES);
+      plugin.setDoesAuto (true);
+    }
+
+    @Test void cancellingANewRequestLeavesItAlone ()
+    {
+      plugin.processRequest (editScreen ());
+
+      assertSame (running, plugin.getContext ());
+      assertEquals (UploadDataset.UploadState.FILLING_LINES, plugin.getState ());
+      assertTrue (plugin.doesAuto ());
+    }
+
+    @Test void aRefusedNewRequestDropsTheRunningContextButNotTheState ()
+        throws IOException
+    {
+      answer = Optional.of (context (10, false, UploadContext.UploadMode.REPLACE,
+          "UMA LINHA COM MAIS DE DEZ"));
+
+      plugin.processRequest (editScreen ());
+
+      // O contexto do upload em andamento foi trocado pelo novo e depois zerado;
+      // o estado e o doesAuto ficaram como estavam
+      assertNull (plugin.getContext ());
+      assertEquals (UploadDataset.UploadState.FILLING_LINES, plugin.getState ());
+      assertTrue (plugin.doesAuto ());
+
+      // e a tela seguinte encerra o upload antigo por inconsistencia
+      events.clear ();
+      plugin.processAuto (editScreen ());
+
+      assertEquals (UploadDataset.UploadState.IDLE, plugin.getState ());
+      assertFalse (plugin.doesAuto ());
+      assertEquals (1, events.size (), events.toString ());
+      assertTrue (events.get (0).startsWith (
+          "ERROR: Estado interno inconsistente: nenhum upload em andamento."),
+          events.get (0));
+    }
+  }
+
+  // ---------------------------------------------------------------------------------//
   @Nested class TheDialog
   // ---------------------------------------------------------------------------------//
   {
