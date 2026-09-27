@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 import com.bytezone.dm3270.commands.AIDCommand;
@@ -50,7 +51,8 @@ public class UploadDataset implements Plugin
 
   private UploadContext context;
   private UploadState state = UploadState.IDLE;
-  private UploadStage uploadStage;
+  private UploadDialog uploadDialog;
+  private Supplier<UploadDialog> dialogFactory = UploadStage::new;
 
   private int stalledTicks;
   private int lastLinesSent;
@@ -133,13 +135,13 @@ public class UploadDataset implements Plugin
     String datasetName = detectDatasetName (data);
 
     // Mostrar dialogo de configuracao
-    if (uploadStage == null)
-      uploadStage = new UploadStage ();
+    if (uploadDialog == null)
+      uploadDialog = dialogFactory.get ();
 
     if (datasetName != null)
-      uploadStage.setDatasetName (datasetName);
+      uploadDialog.setDatasetName (datasetName);
 
-    Optional<UploadContext> result = uploadStage.showAndWait ();
+    Optional<UploadContext> result = uploadDialog.showAndWait ();
     if (!result.isPresent ())
       return;
 
@@ -954,6 +956,13 @@ public class UploadDataset implements Plugin
   }
 
   private BiConsumer<AlertLevel, String> alertHandler = FxAlerts::show;
+
+  // ---------------------------------------------------------------------------------//
+  void setDialogFactory (Supplier<UploadDialog> factory)
+  // ---------------------------------------------------------------------------------//
+  {
+    this.dialogFactory = factory;
+  }
 
   // ---------------------------------------------------------------------------------//
   void setAlertHandler (BiConsumer<AlertLevel, String> handler)

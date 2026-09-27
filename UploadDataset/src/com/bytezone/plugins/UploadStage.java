@@ -15,7 +15,7 @@ import javafx.scene.text.Font;
 import javafx.stage.FileChooser;
 
 // -----------------------------------------------------------------------------------//
-public class UploadStage
+public class UploadStage implements UploadDialog
 // -----------------------------------------------------------------------------------//
 {
   private final Dialog<UploadContext> dialog;
@@ -141,6 +141,7 @@ public class UploadStage
   }
 
   // ---------------------------------------------------------------------------------//
+  @Override
   public void setDatasetName (String name)
   // ---------------------------------------------------------------------------------//
   {
@@ -148,6 +149,7 @@ public class UploadStage
   }
 
   // ---------------------------------------------------------------------------------//
+  @Override
   public Optional<UploadContext> showAndWait ()
   // ---------------------------------------------------------------------------------//
   {
