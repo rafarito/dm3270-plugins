@@ -115,28 +115,13 @@ public class UploadStage implements UploadDialog
     // Converter resultado
     dialog.setResultConverter (btn ->
     {
-      if (btn != btnOK || selectedFile == null)
+      if (btn != btnOK)
         return null;
 
-      int lrecl;
-      try
-      {
-        lrecl = Integer.parseInt (lreclField.getText ().trim ());
-      }
-      catch (NumberFormatException e)
-      {
-        lrecl = 80;
-      }
-
-      Charset charset = parseCharset (
-          encodingCombo.getSelectionModel ().getSelectedItem ());
-
-      UploadContext.UploadMode mode = replaceRadio.isSelected ()
-          ? UploadContext.UploadMode.REPLACE
-          : UploadContext.UploadMode.APPEND;
-
-      return new UploadContext (selectedFile, lrecl, charset,
-          truncateCheck.isSelected (), cobolCheck.isSelected (), mode);
+      return toContext (selectedFile, lreclField.getText (),
+          encodingCombo.getSelectionModel ().getSelectedItem (),
+          replaceRadio.isSelected (), truncateCheck.isSelected (),
+          cobolCheck.isSelected ());
     });
   }
 
@@ -177,8 +162,39 @@ public class UploadStage implements UploadDialog
     }
   }
 
+  /**
+   * O que o formulario pede, ja lido dos widgets, traduzido num {@link UploadContext}.
+   * Sem arquivo escolhido nao ha upload; LRECL que nao e numero vira 80.
+   */
   // ---------------------------------------------------------------------------------//
-  private Charset parseCharset (String label)
+  static UploadContext toContext (File file, String lreclText, String encodingLabel,
+      boolean replace, boolean truncate, boolean cobol)
+  // ---------------------------------------------------------------------------------//
+  {
+    if (file == null)
+      return null;
+
+    int lrecl;
+    try
+    {
+      lrecl = Integer.parseInt (lreclText.trim ());
+    }
+    catch (NumberFormatException e)
+    {
+      lrecl = 80;
+    }
+
+    Charset charset = parseCharset (encodingLabel);
+
+    UploadContext.UploadMode mode = replace
+        ? UploadContext.UploadMode.REPLACE
+        : UploadContext.UploadMode.APPEND;
+
+    return new UploadContext (file, lrecl, charset, truncate, cobol, mode);
+  }
+
+  // ---------------------------------------------------------------------------------//
+  static Charset parseCharset (String label)
   // ---------------------------------------------------------------------------------//
   {
     if (label == null)
