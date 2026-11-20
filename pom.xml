@@ -75,11 +75,6 @@
       <scope>test</scope>
     </dependency>
 
-    <!--
-      Regras de arquitetura expressas em codigo. Usadas aqui para uma verificacao
-      so: nenhum plugin pode sincronizar por temporizador de duracao fixa. A
-      sincronia tem de vir do evento de restauracao de teclado emitido pelo host.
-    -->
     <dependency>
       <groupId>com.tngtech.archunit</groupId>
       <artifactId>archunit-junit5</artifactId>

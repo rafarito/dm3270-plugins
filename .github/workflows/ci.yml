@@ -23,17 +23,8 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      # Os plugins compilam contra o dm3270. Este passo CONSTROI o dm3270 do checkout,
-      # e nao baixa o jar da ultima release: enquanto a release fosse a fonte, uma
-      # mudanca na API de Plugin so apareceria aqui depois de publicada, e ate la o CI
-      # quebraria - ou passaria - por um motivo que nao tem a ver com o commit em teste.
-      #
-      # A branch e a mesma dos plugins quando ela existe la, e main quando nao existe.
-      # Isso e o que permite desenvolver uma mudanca de API nos dois repositorios ao
-      # mesmo tempo, com o CI acompanhando o par certo.
-      #
-      # As coordenadas nao precisam de ajuste: o pom do dm3270 ja declara
-      # com.bytezone:dm3270:1.0.0-SNAPSHOT, que e o que este pom pede.
+      # Constroi dm3270 da mesma branch (ou main) para testar mudancas pareadas na API sem
+      # depender de release publicada (ambos poms usam 1.0.0-SNAPSHOT).
       - name: Construir e instalar a dependencia do dm3270
         run: |
           REPO=https://github.com/rafarito/dm3270.git
