@@ -162,10 +162,6 @@ public class UploadStage implements UploadDialog
     }
   }
 
-  /**
-   * O que o formulario pede, ja lido dos widgets, traduzido num {@link UploadContext}.
-   * Sem arquivo escolhido nao ha upload; LRECL que nao e numero vira 80.
-   */
   // ---------------------------------------------------------------------------------//
   static UploadContext toContext (File file, String lreclText, String encodingLabel,
       boolean replace, boolean truncate, boolean cobol)

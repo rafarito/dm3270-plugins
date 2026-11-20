@@ -104,8 +104,7 @@ public class UploadDataset implements Plugin
     if (!result.isPresent ())
       return;
 
-    // O contexto novo substitui o do upload em curso ANTES de ser validado, e cada
-    // recusa abaixo o zera: item 26 do BACKLOG-DEFEITOS.md do dm3270, preservado.
+    // Substitui o contexto em curso antes de validar; falhas abaixo o zeram.
     UploadContext context = result.get ();
     machine.replaceContext (context);
 
@@ -152,10 +151,6 @@ public class UploadDataset implements Plugin
   {
     machine.process (data);
   }
-
-  // ---------------------------------------------------------------
-  // Leitura da tela ISPF EDIT, delegada ao IspfEditScreen
-  // ---------------------------------------------------------------
 
   // ---------------------------------------------------------------------------------//
   boolean isEditScreen (PluginData data)

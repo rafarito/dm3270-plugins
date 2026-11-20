@@ -1,30 +1,16 @@
 package com.bytezone.plugins;
 
-/**
- * Conta as telas que chegaram sem que nenhuma linha avancasse. Sem isso, um INSERT que
- * nao produz linhas em branco faz o plugin alternar entre estados batendo ENTER
- * indefinidamente.
- */
+// Detecta travamento por telas consecutivas sem avanco de linhas (evita loop de ENTER).
 // -----------------------------------------------------------------------------------//
 final class ProgressGuard
 // -----------------------------------------------------------------------------------//
 {
-  /**
-   * Quantas telas seguidas podem chegar sem que uma unica linha avance antes de
-   * desistirmos. O ciclo normal gasta ate tres (POSITIONING, INSERTING_CMD e o
-   * proprio SAVING), entao seis da margem sem deixar o plugin girar em falso.
-   */
+  // Ciclo normal gasta ate 3 telas sem avanco (POSITIONING/INSERTING/SAVING); 6 da folga.
   static final int MAX_STALLED_TICKS = 6;
 
   private int stalledTicks;
   private int lastLinesSent;
 
-  /**
-   * Registra a chegada de uma tela.
-   *
-   * @return false quando a tela completa {@value #MAX_STALLED_TICKS} seguidas sem
-   *         progresso, e o upload deve ser abortado
-   */
   // ---------------------------------------------------------------------------------//
   boolean tick (int linesSent)
   // ---------------------------------------------------------------------------------//
@@ -39,10 +25,7 @@ final class ProgressGuard
     return ++stalledTicks < MAX_STALLED_TICKS;
   }
 
-  /**
-   * Perdoa as telas sem progresso acumuladas ate aqui, sem esquecer quantas linhas ja
-   * foram enviadas. A rolagem horizontal gasta telas sem enviar linha nova.
-   */
+  // Zera apenas stalledTicks: a rolagem horizontal consome telas sem enviar novas linhas.
   // ---------------------------------------------------------------------------------//
   void forgiveStall ()
   // ---------------------------------------------------------------------------------//

@@ -9,16 +9,6 @@ import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-/**
- * O JavaFX deste plugin mora em dois lugares: o dialogo de configuracao
- * ({@link UploadStage}) e a exibicao dos avisos ({@link FxAlerts}). O resto -- a maquina
- * de estados, a leitura da tela ISPF, o fatiamento em blocos -- roda sem toolkit, e e
- * isso que deixa a rede inteira do modulo headless.
- *
- * A regra olha para {@code javafx..} inteiro, e nao so para os widgets, porque a
- * medicao mostrou que o plugin nao alcanca nenhuma das propriedades JavaFX que o
- * {@code PluginField} expoe: ele le {@code location} e {@code getFieldValue ()}.
- */
 @DisplayName ("JavaFX confinado ao dialogo e aos avisos")
 class JavaFxConfinementTest
 {

@@ -11,15 +11,8 @@ import com.bytezone.plugins.UploadDataset.UploadState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * A conversa com o ISPF durante um upload: cada tela que chega e lida no estado
- * corrente, e o comando seguinte e digitado nela. Comeca com {@link #start} e termina
- * no SAVE confirmado ou num aborto.
- *
- * O estado mora aqui, mas o enum {@link UploadState} continua aninhado no
- * {@link UploadDataset}, porque e por esse nome que os testes o alcancam. E o logger e
- * o do plugin, porque o nome do logger aparece em toda linha de log.
- */
+// Maquina de estados do upload; UploadState e o nome do logger permanecem em
+// UploadDataset para manter compatibilidade com testes e formato dos logs.
 // -----------------------------------------------------------------------------------//
 final class UploadMachine
 // -----------------------------------------------------------------------------------//
@@ -44,7 +37,6 @@ final class UploadMachine
     this.alerts = alerts;
   }
 
-  /** O que o host pergunta a cada tela, por meio do {@code doesAuto ()} do plugin. */
   // ---------------------------------------------------------------------------------//
   boolean isRunning ()
   // ---------------------------------------------------------------------------------//
@@ -80,7 +72,7 @@ final class UploadMachine
     return context;
   }
 
-  /** Troca o contexto e zera o cao de guarda: e a costura que os testes usam. */
+  // Usado por testes para injetar contexto ja zerando o ProgressGuard.
   // ---------------------------------------------------------------------------------//
   void setContext (UploadContext context)
   // ---------------------------------------------------------------------------------//
@@ -89,11 +81,7 @@ final class UploadMachine
     progress.reset ();
   }
 
-  /**
-   * Troca o contexto sem tocar em mais nada. E o que o {@code processRequest} faz ao
-   * receber o arquivo do dialogo, antes de valida-lo -- ver o item 26 do
-   * BACKLOG-DEFEITOS.md do dm3270.
-   */
+  // Substitui apenas o contexto antes da validacao em processRequest.
   // ---------------------------------------------------------------------------------//
   void replaceContext (UploadContext context)
   // ---------------------------------------------------------------------------------//
@@ -101,7 +89,6 @@ final class UploadMachine
     this.context = context;
   }
 
-  /** Volta ao repouso, sem aviso nenhum: e a desativacao do plugin. */
   // ---------------------------------------------------------------------------------//
   void reset ()
   // ---------------------------------------------------------------------------------//
@@ -113,7 +100,6 @@ final class UploadMachine
     progress.reset ();
   }
 
-  /** Digita o primeiro comando do upload, que depende do modo, e passa a ouvir as telas. */
   // ---------------------------------------------------------------------------------//
   void start (PluginField commandField, PluginData data)
   // ---------------------------------------------------------------------------------//
@@ -130,7 +116,6 @@ final class UploadMachine
     }
     else
     {
-      // Modo APPEND: ir para o final do dataset
       IspfEditScreen.write (commandField, "BOTTOM", data);
       data.setKey (AIDCommand.AID_ENTER);
       state = UploadState.GOING_BOTTOM;
@@ -201,10 +186,6 @@ final class UploadMachine
     }
   }
 
-  // ---------------------------------------------------------------
-  // Handlers de estado
-  // ---------------------------------------------------------------
-
   // ---------------------------------------------------------------------------------//
   private void handlePostDelete (PluginData data)
   // ---------------------------------------------------------------------------------//
@@ -216,8 +197,7 @@ final class UploadMachine
       return;
     }
 
-    // O dataset ficou vazio: o Top of Data ja esta no topo da tela, entao da
-    // para inserir direto, sem reposicionar.
+    // Apos DELETE ALL, Top of Data ja esta no topo; insere sem reposicionar.
     issueInsertCommand (data);
   }
 
@@ -225,8 +205,7 @@ final class UploadMachine
   private void handlePostBottom (PluginData data)
   // ---------------------------------------------------------------------------------//
   {
-    // O BOTTOM deixa a ultima linha no rodape da tela, sem espaco abaixo dela
-    // para as linhas inseridas aparecerem — reposicionar antes de inserir.
+    // BOTTOM deixa a ultima linha no rodape sem espaco abaixo; reposiciona antes de inserir.
     repositionAndInsert (data);
   }
 
@@ -237,11 +216,7 @@ final class UploadMachine
     issueInsertCommand (data);
   }
 
-  /**
-   * Traz a ultima linha de dados para o topo do display com LOCATE, de modo que
-   * o I<n> seguinte tenha a tela inteira livre abaixo da ancora. Sem isso o ISPF
-   * insere linhas fora da area visivel e o preenchimento nao acha nada.
-   */
+  // Traz a ancora ao topo com LOCATE para que I<n> crie linhas dentro da area visivel.
   // ---------------------------------------------------------------------------------//
   private void repositionAndInsert (PluginData data)
   // ---------------------------------------------------------------------------------//
@@ -253,8 +228,7 @@ final class UploadMachine
 
     if (commandField == null || !lineNumber.matches ("\\d+"))
     {
-      // Sem numero de linha para ancorar (dataset vazio, por exemplo): a tela ja
-      // esta no lugar certo, entao insere de onde estamos.
+      // Sem linha ancora (ex: dataset vazio), insere direto da posicao atual.
       issueInsertCommand (data);
       return;
     }
@@ -270,8 +244,6 @@ final class UploadMachine
   {
     int lines = Math.min (context.getLinesRemaining (), IspfEditScreen.blockSize (data));
 
-    // Procura o ULTIMO campo de numero de linha (input, col ~1, len 6)
-    // para inserir as proximas linhas apos o que ja foi digitado
     PluginField numberField = IspfEditScreen.findLastNumberField (data);
 
     if (numberField != null)
@@ -282,7 +254,6 @@ final class UploadMachine
       return;
     }
 
-    // Se nao ha linhas (dataset vazio apos DELETE ALL), usar Command "I"
     PluginField commandField = IspfEditScreen.findCommandField (data);
     if (commandField == null)
     {
@@ -299,14 +270,11 @@ final class UploadMachine
   private void handlePostInsertCmd (PluginData data)
   // ---------------------------------------------------------------------------------//
   {
-    // Apos o comando I<n>, o ISPF insere linhas em branco
-    // Precisamos preenche-las com o conteudo do arquivo
     List<PluginField> emptyFields = IspfEditScreen.findEmptyInsertLines (data);
 
     if (emptyFields.isEmpty ())
     {
-      // O INSERT nao produziu linhas visiveis. Devolve a tela e deixa a guarda
-      // de progresso encerrar se isso se repetir.
+      // Sem linhas visiveis: reenvia ENTER e deixa ProgressGuard encerrar se persistir.
       logger.warn ("Nenhuma linha em branco encontrada apos o INSERT");
       data.setKey (AIDCommand.AID_ENTER);
       state = UploadState.FILLING_LINES;
@@ -322,14 +290,12 @@ final class UploadMachine
   {
     if (context.isFinished () && !block.isActive ())
     {
-      // Upload concluido — salvar
       issueSaveCommand (data);
       return;
     }
 
     if (block.isActive ())
     {
-      // Estamos no meio de um bloco rolando a tela horizontalmente.
       fillEmptyLines (data, block.recoverFields (data));
       return;
     }
@@ -339,11 +305,8 @@ final class UploadMachine
     int remaining = context.getLinesRemaining ();
     int useful = Math.min (remaining, IspfEditScreen.blockSize (data));
 
-    // A cada ENTER o ISPF emenda UMA linha de continuacao depois da ultima linha
-    // preenchida. Aceitar essa linha sozinha como se fosse um bloco faz o upload
-    // andar a uma linha por ida-e-volta com o host — que era o comportamento
-    // observado depois do primeiro bloco. So aproveitamos a tela quando ela
-    // carrega pelo menos meio bloco, ou quando o que ha ali termina o arquivo.
+    // O ISPF abre so 1 linha nova por ENTER; so aproveita a tela se couber >= meio bloco
+    // (ou o restante do arquivo), evitando envio linha a linha.
     if (emptyFields.size () >= remaining || emptyFields.size () * 2 >= useful)
       fillEmptyLines (data, emptyFields);
     else
@@ -377,7 +340,6 @@ final class UploadMachine
       return;
     }
 
-    // Agora preenchemos o resto das colunas do bloco atual
     handleFillingLines (data);
   }
 
@@ -392,7 +354,6 @@ final class UploadMachine
       return;
     }
 
-    // O bloco terminou de ser escrito. Limpa o bloco e segue adiante
     block.clear ();
 
     if (context.isFinished ())
@@ -430,10 +391,6 @@ final class UploadMachine
         message.isEmpty () ? "" : String.format ("%n%nISPF: %s", message)));
   }
 
-  // ---------------------------------------------------------------
-  // Logica de preenchimento de linhas
-  // ---------------------------------------------------------------
-
   // ---------------------------------------------------------------------------------//
   private void fillEmptyLines (PluginData data, List<PluginField> emptyFields)
   // ---------------------------------------------------------------------------------//
@@ -449,7 +406,7 @@ final class UploadMachine
         block.advance ();
         data.setKey (AIDCommand.AID_ENTER);
         state = UploadState.SCROLLING_RIGHT;
-        progress.forgiveStall (); // Evitar abortar por stall durante a rolagem
+        progress.forgiveStall ();
       }
       else
       {
@@ -458,14 +415,13 @@ final class UploadMachine
     }
     else if (step == BlockCursor.Step.SCROLL_LEFT)
     {
-      // Fim do bloco atual, com a tela rolada
       PluginField commandField = IspfEditScreen.findCommandField (data);
       if (commandField != null)
       {
         IspfEditScreen.write (commandField, "LEFT MAX", data);
         data.setKey (AIDCommand.AID_ENTER);
         state = UploadState.SCROLLING_LEFT;
-        progress.forgiveStall (); // Evitar abortar por stall durante a rolagem
+        progress.forgiveStall ();
       }
       else
       {
@@ -479,18 +435,12 @@ final class UploadMachine
       state = UploadState.FILLING_LINES;
     }
 
-    // Le o contexto mesmo depois de um abort (), que o zerou: e o item 25 do
-    // BACKLOG-DEFEITOS.md do dm3270, preservado e congelado pelo ScrollAbortTest.
+    // Mantido apos abort() propositalmente; ver ScrollAbortTest.
     logger.debug ("Preenchidas {} linhas (offset {}, total enviado: {}/{})",
         block.size (), block.columnOffset (),
         context.getLinesSent (), context.getTotalLines ());
   }
 
-  // ---------------------------------------------------------------
-  // Utilitarios
-  // ---------------------------------------------------------------
-
-  /** @return false quando o upload foi abortado por falta de progresso */
   // ---------------------------------------------------------------------------------//
   private boolean checkProgress ()
   // ---------------------------------------------------------------------------------//

@@ -12,16 +12,6 @@ import java.util.concurrent.ScheduledExecutorService;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-/**
- * A afirmacao central do trabalho e que a automacao nao depende de pausa de duracao
- * fixa: cada passo e disparado pela chegada da tela seguinte, ou seja, pelo evento de
- * restauracao de teclado que o computador central emite no caractere de controle de
- * escrita. Enquanto essa afirmacao vivesse apenas no texto, seria palavra do autor.
- *
- * Este teste a transforma em criterio executavel. Se alguem introduzir um
- * {@code Thread.sleep}, um {@code java.util.Timer} ou um agendador para "dar tempo"
- * de a tela chegar, a construcao reprova aqui, e nao em producao.
- */
 @DisplayName ("Sincronia sem temporizador de duracao fixa")
 class NoFixedDelayTest
 {

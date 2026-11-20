@@ -16,12 +16,7 @@ import com.bytezone.dm3270.plugins.PluginData;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * A entrada do upload: {@code processRequest}, do clique no menu ate o primeiro
- * comando digitado. O dialogo e um duble que devolve o que o teste manda; o
- * duble e os avisos escrevem na MESMA lista, e por isso cada caso afirma tambem a
- * ordem entre perguntar ao usuario e avisa-lo.
- */
+// Dialogo duble e alertHandler usam a lista events para verificar a ordem das acoes.
 // -----------------------------------------------------------------------------------//
 class UploadDatasetRequestTest
 // -----------------------------------------------------------------------------------//
@@ -152,7 +147,7 @@ class UploadDatasetRequestTest
       plugin.setState (UploadDataset.UploadState.INSERTING_CMD);
       plugin.setDoesAuto (true);
 
-      // Cinco telas estereis: mais uma e o upload antigo seria abortado
+      // Cinco telas sem avanco: mais uma abortaria o upload antigo.
       for (int i = 0; i < 5; i++)
         plugin.processAuto (editScreen ());
 
@@ -199,13 +194,10 @@ class UploadDatasetRequestTest
 
       plugin.processRequest (editScreen ());
 
-      // O contexto do upload em andamento foi trocado pelo novo e depois zerado;
-      // o estado e o doesAuto ficaram como estavam
       assertNull (plugin.getContext ());
       assertEquals (UploadDataset.UploadState.FILLING_LINES, plugin.getState ());
       assertTrue (plugin.doesAuto ());
 
-      // e a tela seguinte encerra o upload antigo por inconsistencia
       events.clear ();
       plugin.processAuto (editScreen ());
 
@@ -233,8 +225,6 @@ class UploadDatasetRequestTest
 
     @Test void keepsTheLastNameWhenTheScreenHasNone ()
     {
-      // "EDIT" sem nome e tela de EDIT, mas nao da nome de dataset nenhum:
-      // o dialogo nao e avisado, e continua com o nome que tinha
       PluginData data = ScreenBuilder.ispfEditScreen ("EDIT", "Columns 00001 00072")
           .build ();
 
@@ -243,10 +233,6 @@ class UploadDatasetRequestTest
       assertEquals (List.of ("create", "show"), events);
     }
   }
-
-  // ---------------------------------------------------------------
-  // Helpers
-  // ---------------------------------------------------------------
 
   // ---------------------------------------------------------------------------------//
   private void assertNothingStarted (PluginData data)

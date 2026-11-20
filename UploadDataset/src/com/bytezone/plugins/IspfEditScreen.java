@@ -9,12 +9,6 @@ import java.util.regex.Pattern;
 import com.bytezone.dm3270.plugins.PluginData;
 import com.bytezone.dm3270.plugins.PluginField;
 
-/**
- * O que o upload sabe ler de uma tela de EDIT do ISPF: se ela e uma, qual dataset
- * mostra, onde estao o campo de comando, a mensagem curta, os prefixos de linha e as
- * linhas recem inseridas, e quantas linhas cabem. Nao guarda estado: cada pergunta e
- * respondida a partir da tela que chegou.
- */
 // -----------------------------------------------------------------------------------//
 final class IspfEditScreen
 // -----------------------------------------------------------------------------------//
@@ -22,16 +16,15 @@ final class IspfEditScreen
   private static final Pattern EDIT_PATTERN = Pattern.compile (
       "(?i).*EDIT\\b.*");
 
-  /** Prefixo que o ISPF poe nas linhas inseridas e ainda nao confirmadas. */
+  // Prefixo ISPF de linhas inseridas ainda nao confirmadas.
   static final String INSERT_PREFIX = "''''''";
 
-  /** Prefixo dos marcadores Top of Data / Bottom of Data. */
+  // Prefixo ISPF dos marcadores Top/Bottom of Data.
   static final String MARKER_PREFIX = "******";
 
-  /** Primeira linha da tela que pode conter dados (0 = titulo, 1 = Command/Scroll). */
+  // Linha 0 e titulo e linha 1 e Command/Scroll.
   static final int FIRST_DATA_ROW = 2;
 
-  /** Usado quando a tela nao permite deduzir quantas linhas cabem. */
   static final int DEFAULT_BLOCK_SIZE = 20;
 
   // ---------------------------------------------------------------------------------//
@@ -40,7 +33,6 @@ final class IspfEditScreen
   {
   }
 
-  /** Verifica se a tela atual e uma tela de EDIT do ISPF. */
   // ---------------------------------------------------------------------------------//
   static boolean isEditScreen (PluginData data)
   // ---------------------------------------------------------------------------------//
@@ -54,7 +46,6 @@ final class IspfEditScreen
     return false;
   }
 
-  /** Detecta o nome do dataset a partir dos campos da tela. */
   // ---------------------------------------------------------------------------------//
   static String detectDatasetName (PluginData data)
   // ---------------------------------------------------------------------------------//
@@ -72,7 +63,6 @@ final class IspfEditScreen
     return null;
   }
 
-  /** Encontra o campo "Command ===>" e retorna o campo de input seguinte. */
   // ---------------------------------------------------------------------------------//
   static PluginField findCommandField (PluginData data)
   // ---------------------------------------------------------------------------------//
@@ -91,11 +81,7 @@ final class IspfEditScreen
     return null;
   }
 
-  /**
-   * Le a mensagem curta do ISPF — o texto que aparece a direita nas duas
-   * primeiras linhas da tela ("Member X saved", "Save error" etc). Devolve
-   * string vazia quando nao ha mensagem: nem todo ISPF emite uma.
-   */
+  // Mensagem curta do ISPF fica no topo a direita (linhas 0-1, col >= 40); "" se ausente.
   // ---------------------------------------------------------------------------------//
   static String findShortMessage (PluginData data)
   // ---------------------------------------------------------------------------------//
@@ -130,16 +116,8 @@ final class IspfEditScreen
     return lower.contains ("error") || lower.contains ("invalid");
   }
 
-  /**
-   * Quantas linhas de dados cabem na area visivel, deduzido da maior linha
-   * ocupada na tela — assim os modos de 32 e 43 linhas rendem blocos maiores em
-   * vez de ficarem presos aos 20 de uma tela 24x80.
-   *
-   * Nunca desce abaixo de {@value #DEFAULT_BLOCK_SIZE}: numa tela esparsa (um
-   * dataset recem esvaziado so tem os dois marcadores) a maior linha ocupada nao
-   * diz nada sobre a altura real do terminal, e encolher o bloco ali seria
-   * justamente recriar o upload linha a linha.
-   */
+  // Deduz linhas visiveis pela maior linha da tela (suporta terminais de 32/43 linhas).
+  // Piso em DEFAULT_BLOCK_SIZE evita encolher o bloco em telas esparsas (ex: dataset vazio).
   // ---------------------------------------------------------------------------------//
   static int blockSize (PluginData data)
   // ---------------------------------------------------------------------------------//
@@ -152,13 +130,8 @@ final class IspfEditScreen
     return Math.max (maxRow - FIRST_DATA_ROW, DEFAULT_BLOCK_SIZE);
   }
 
-  /**
-   * Encontra o ultimo campo de numero de linha (input, col ~1, len 6) na tela.
-   * Marcadores (******) e linhas de insercao pendente ('''''') sao ignorados —
-   * ancorar o I<n> numa delas colocaria o bloco no lugar errado. O primeiro
-   * marcador e guardado como fallback para datasets vazios: o ISPF aceita o
-   * comando I no "Top of Data" mas o rejeita no "Bottom of Data".
-   */
+  // Retorna o ultimo numero de linha para ancorar I<n>, ignorando insercoes pendentes.
+  // Para dataset vazio, usa o 1o marcador: ISPF aceita I no Top of Data, mas nao no Bottom.
   // ---------------------------------------------------------------------------------//
   static PluginField findLastNumberField (PluginData data)
   // ---------------------------------------------------------------------------------//
@@ -175,7 +148,6 @@ final class IspfEditScreen
 
       if (MARKER_PREFIX.equals (value))
       {
-        // Guardar o primeiro marcador (Top of Data) como fallback
         if (topOfDataField == null)
           topOfDataField = field;
         continue;
@@ -184,24 +156,17 @@ final class IspfEditScreen
       if (INSERT_PREFIX.equals (value))
         continue;
 
-      // Campo de numero regular (000100, 000200 etc.)
       lastDataField = field;
     }
 
     if (lastDataField != null)
       return lastDataField;
 
-    // Nenhuma linha de dados — usar Top of Data se disponivel
     return topOfDataField;
   }
 
-  /**
-   * Encontra as linhas inseridas pelo comando I e ainda em branco. O criterio e
-   * o prefixo '''''' da propria linha, e nao apenas "campo de conteudo vazio":
-   * linhas em branco que ja existiam no dataset — ou que acabamos de gravar a
-   * partir do arquivo — tambem tem conteudo vazio, e seriam sobrescritas com o
-   * bloco seguinte, embaralhando a ordem do upload.
-   */
+  // Exige prefixo '''''' alem de conteudo vazio para nao sobrescrever linhas em branco
+  // ja existentes no dataset ou recem enviadas.
   // ---------------------------------------------------------------------------------//
   static List<PluginField> findEmptyInsertLines (PluginData data)
   // ---------------------------------------------------------------------------------//
@@ -235,7 +200,6 @@ final class IspfEditScreen
     return emptyLines;
   }
 
-  /** Campo de prefixo de linha: input de 6 posicoes na margem esquerda. */
   // ---------------------------------------------------------------------------------//
   static boolean isPrefixField (PluginField field)
   // ---------------------------------------------------------------------------------//
@@ -244,11 +208,6 @@ final class IspfEditScreen
         && field.getLength () == 6 && field.location.row >= FIRST_DATA_ROW;
   }
 
-  /**
-   * Campo de conteudo de linha: o que vem logo depois do prefixo de seis posicoes.
-   * E o mesmo criterio nos dois lugares que o usam -- achar as linhas recem
-   * inseridas e recuperar as linhas do bloco durante a rolagem horizontal.
-   */
   // ---------------------------------------------------------------------------------//
   static boolean isContentField (PluginField field)
   // ---------------------------------------------------------------------------------//
@@ -264,12 +223,7 @@ final class IspfEditScreen
     return value == null ? "" : value.trim ();
   }
 
-  /**
-   * Escreve num campo completando com espacos ate o tamanho exato dele.
-   * {@code PluginsStage.processReply} grava com {@code Field.setText(byte[])},
-   * que nao apaga o campo antes: sem o preenchimento, um "I20" sobre um prefixo
-   * "000300" chegaria ao ISPF como "I20300".
-   */
+  // Completa com espacos porque Field.setText nao limpa o campo (ex: "I20" sobre "000300").
   // ---------------------------------------------------------------------------------//
   static void write (PluginField field, String text, PluginData data)
   // ---------------------------------------------------------------------------------//

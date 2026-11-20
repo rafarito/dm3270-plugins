@@ -6,20 +6,11 @@ import java.util.List;
 import com.bytezone.dm3270.plugins.PluginData;
 import com.bytezone.dm3270.plugins.PluginField;
 
-/**
- * O bloco de linhas em envio. Guarda as linhas tiradas do arquivo, as linhas de tela
- * em que elas foram parar e a coluna ate onde ja foram digitadas, e sabe digitar a
- * proxima faixa de colunas. Quando uma linha nao cabe no campo, o bloco e digitado em
- * faixas, com a tela rolada para a direita entre uma e outra.
- *
- * Quem decide o comando que vem depois -- RIGHT, LEFT MAX ou o ENTER que confirma o
- * bloco -- e o plugin, a partir do {@link Step} devolvido.
- */
+// Rastreia um bloco em envio e suas faixas de colunas; o plugin executa a rolagem via Step.
 // -----------------------------------------------------------------------------------//
 final class BlockCursor
 // -----------------------------------------------------------------------------------//
 {
-  /** O que falta fazer depois de digitar uma faixa. */
   enum Step
   {
     SCROLL_RIGHT,     // alguma linha continua alem do campo
@@ -53,7 +44,6 @@ final class BlockCursor
     return columnOffset;
   }
 
-  /** A largura do campo de conteudo na ultima faixa digitada, que e o passo do RIGHT. */
   // ---------------------------------------------------------------------------------//
   int fieldLength ()
   // ---------------------------------------------------------------------------------//
@@ -61,7 +51,6 @@ final class BlockCursor
     return fieldLength;
   }
 
-  /** Registra que a tela foi rolada uma largura de campo para a direita. */
   // ---------------------------------------------------------------------------------//
   void advance ()
   // ---------------------------------------------------------------------------------//
@@ -78,11 +67,7 @@ final class BlockCursor
     columnOffset = 0;
   }
 
-  /**
-   * Os campos de conteudo das linhas do bloco, numa tela ja rolada. O prefixo ''''''
-   * some depois da primeira faixa, entao as linhas sao achadas pelo numero da linha
-   * de tela guardado quando o bloco comecou.
-   */
+  // Recupera campos pelas linhas de tela salvas, pois o prefixo '''''' some ao rolar.
   // ---------------------------------------------------------------------------------//
   List<PluginField> recoverFields (PluginData data)
   // ---------------------------------------------------------------------------------//
@@ -108,10 +93,6 @@ final class BlockCursor
     return blockFields;
   }
 
-  /**
-   * Digita a faixa de colunas corrente de cada linha do bloco no campo correspondente.
-   * Sem bloco em andamento, tira do arquivo um bloco novo do tamanho dos campos.
-   */
   // ---------------------------------------------------------------------------------//
   Step fill (UploadContext context, List<PluginField> fields, PluginData data)
   // ---------------------------------------------------------------------------------//
@@ -130,7 +111,7 @@ final class BlockCursor
     fieldLength = fields.isEmpty () ? 72 : fields.get (0).getLength ();
     boolean needsScroll = false;
 
-    // Calcular a coluna inicial real da tela do ISPF. O ISPF nao rola alem do LRECL.
+    // O ISPF nao rola alem do LRECL, limitando o deslocamento real da tela.
     int lrecl = context.getLrecl ();
     int maxScrollOffset = Math.max (0, lrecl - fieldLength);
     int actualOffset = Math.min (columnOffset, maxScrollOffset);
@@ -149,8 +130,7 @@ final class BlockCursor
           needsScroll = true;
       }
 
-      // Sem padding: estas linhas foram recem inseridas pelo ISPF e estao
-      // comprovadamente vazias, entao nao ha residuo para cobrir.
+      // Sem padding: linhas recem inseridas no ISPF estao vazias, sem residuo a cobrir.
       fields.get (i).change (chunk, data);
     }
 

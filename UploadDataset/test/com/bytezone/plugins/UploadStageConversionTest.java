@@ -14,11 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * O que o dialogo de upload entrega a partir do que o usuario preencheu, sem abrir o
- * dialogo e sem toolkit. O charset, o truncamento e a numeracao COBOL nao tem acessor
- * no {@link UploadContext}: sao afirmados pelo efeito no {@code prepare ()}.
- */
+// Charset, truncamento e COBOL nao tem getters em UploadContext; sao testados via prepare().
 // -----------------------------------------------------------------------------------//
 class UploadStageConversionTest
 // -----------------------------------------------------------------------------------//

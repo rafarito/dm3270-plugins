@@ -14,15 +14,7 @@ import com.bytezone.dm3270.plugins.PluginData;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * O campo de comando some no meio da rolagem horizontal. O plugin aborta direito --
- * aviso, estado IDLE, doesAuto desligado -- e em seguida estoura um
- * NullPointerException, porque o log de depuracao do fim do preenchimento le o
- * contexto que o aborto acabou de zerar. O host captura e loga como erro.
- *
- * E defeito, registrado no BACKLOG-DEFEITOS.md do dm3270, e esta classe o congela
- * como esta: a decomposicao do UploadDataset nao pode corrigi-lo de carona.
- */
+// Fixa o comportamento atual: aborta corretamente e lanca NPE no log de depuracao.
 // -----------------------------------------------------------------------------------//
 class ScrollAbortTest
 // -----------------------------------------------------------------------------------//
@@ -71,14 +63,12 @@ class ScrollAbortTest
   @Test void losingTheCommandFieldBeforeLeftAbortsThenThrows ()
   // ---------------------------------------------------------------------------------//
   {
-    // Primeira tela: o bloco nao cabe em 72 colunas, e o plugin rola para a direita
     PluginData first = ScreenBuilder.ispfEditScreen ("EDIT  X.Y(Z)", "Columns 00001 00072")
         .insertLine (3)
         .build ();
     plugin.processAuto (first);
     assertEquals (UploadDataset.UploadState.SCROLLING_RIGHT, plugin.getState ());
 
-    // Segunda tela: a mesma linha, rolada, e sem o campo de comando para o LEFT MAX
     PluginData second = new ScreenBuilder ()
         .protectedField (0, 0, "EDIT  X.Y(Z)")
         .dataLine (3, "000100", "")
@@ -91,7 +81,6 @@ class ScrollAbortTest
     assertAbortedWith ("rolar a tela (LEFT)");
   }
 
-  /** O NPE util do Java aponta a leitura exata: o log, e nao outro lugar. */
   // ---------------------------------------------------------------------------------//
   private static void assertFromTheDebugLog (NullPointerException e)
   // ---------------------------------------------------------------------------------//

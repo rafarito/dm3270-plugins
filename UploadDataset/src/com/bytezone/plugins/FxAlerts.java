@@ -4,7 +4,6 @@ import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
 
-/** Mostra um aviso do upload num {@link Alert}, na thread da interface. */
 // -----------------------------------------------------------------------------------//
 final class FxAlerts
 // -----------------------------------------------------------------------------------//
