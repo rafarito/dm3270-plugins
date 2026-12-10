@@ -12,7 +12,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
 
 import com.bytezone.dm3270.commands.AIDCommand;
-import com.bytezone.dm3270.plugins.DefaultPlugin;
+import com.bytezone.dm3270.plugins.Plugin;
 import com.bytezone.dm3270.plugins.PluginData;
 import com.bytezone.dm3270.plugins.PluginField;
 
@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
 import javafx.application.Platform;
 import javafx.stage.FileChooser;
 
-public class DownloadDataset extends DefaultPlugin
+public class DownloadDataset implements Plugin
 {
   private static final Logger logger = LoggerFactory.getLogger (DownloadDataset.class);
 
@@ -101,7 +101,7 @@ public class DownloadDataset extends DefaultPlugin
     detectedLrecl = -1;
     scanningDown = true;
 
-    DocumentPage page = DocumentPage.createPage (data, getModifiableFields (data));
+    DocumentPage page = DocumentPage.createPage (data, data.getModifiableFields ());
     if (page == null)
     {
       abort ("A tela atual não parece conter um documento ou dataset suportado.");
@@ -139,7 +139,7 @@ public class DownloadDataset extends DefaultPlugin
   @Override
   public void processAuto (PluginData data)
   {
-    DocumentPage page = DocumentPage.createPage (data, getModifiableFields (data));
+    DocumentPage page = DocumentPage.createPage (data, data.getModifiableFields ());
     if (page == null)
     {
       abort ("A tela mudou inesperadamente e não é mais reconhecida como um documento.");

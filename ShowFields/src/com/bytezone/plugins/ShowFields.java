@@ -1,9 +1,9 @@
 package com.bytezone.plugins;
 
-import com.bytezone.dm3270.plugins.DefaultPlugin;
+import com.bytezone.dm3270.plugins.Plugin;
 import com.bytezone.dm3270.plugins.PluginData;
 
-public class ShowFields extends DefaultPlugin
+public class ShowFields implements Plugin
 {
   DebugStage debugStage;
 

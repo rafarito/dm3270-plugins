@@ -3,3 +3,6 @@
 *.sh
 target/
 logs/
+
+# Documentos de contexto de agente: ficam em disco, como no repositorio dm3270
+CLAUDE.md
