@@ -36,7 +36,7 @@ jobs:
       - name: Build Plugins
         run: |
           mkdir -p dist
-          for plugin in DownloadDataset FanLogoff FanLogon ShowDataset ShowFields; do
+          for plugin in DownloadDataset FanLogoff FanLogon ShowDataset ShowFields UploadDataset; do
               echo "Building $plugin"
               mkdir -p $plugin/out
               javac -cp "${{ env.DM3270_JAR }}" -d $plugin/out $plugin/src/com/bytezone/plugins/*.java
